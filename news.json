@@ -1,8 +1,27 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-07T19:59:49Z",
+  "generated_at": "2026-12-08T17:31:46Z",
   "count": 50,
   "items": [
+    {
+      "id": "bedrock-26.70",
+      "type": "minecraft",
+      "title": {
+        "es": "Minecraft Bedrock 26.70",
+        "en": "26.70 - "
+      },
+      "summary": {
+        "es": "26.70, también conocida como 1.26.70, el lanzamiento de Abismo Helado, es una próxima actualización para Bedrock Edition cuyo lanzamiento está previsto para el 8 de diciembre de 2026.",
+        "en": "The Deep Freeze is out in Minecraft now! This glacial game drop adds a new biome, a new mob variant, more music, and three new block sets. The ice caves are filled with delightful decorative blocks such as icicles and ice crystals, but also dangerous crevasses and brittle ice."
+      },
+      "doc": "news/bedrock-26.70.md",
+      "published": "2026-12-08",
+      "source": "wiki",
+      "image": "https://launchercontent.mojang.com/v2/images/deepfreezebedrock540x540.jpg",
+      "url": "https://es.minecraft.wiki/wiki/Bedrock_Edition_26.70",
+      "version": "26.70",
+      "has_doc": true
+    },
     {
       "id": "cianova-v4.0.0",
       "type": "cianova",
@@ -923,25 +942,6 @@
       "image": "https://launchercontent.mojang.com/v2/images/1vcIoAtFGRi7z2lrhkN55glauncherr20u3.jpeg",
       "url": "https://es.minecraft.wiki/wiki/Bedrock_Edition_1.20.30",
       "version": "1.20.30",
-      "has_doc": true
-    },
-    {
-      "id": "bedrock-1.20.12",
-      "type": "minecraft",
-      "title": {
-        "es": "Minecraft Bedrock 1.20.12",
-        "en": "1.20.12 Update"
-      },
-      "summary": {
-        "es": "1.20.12 es una actualización menor para Bedrock Edition publicada el 18 de julio de 2023, que corrige errores.",
-        "en": "A new update has been released to address some issues that were introduced with the 1.20.10 update. Fixes: Fixed resource pack crashes with launch of 1.20.10 Fixed a crash that could occur on iOS Fixed connection stability related to \"Abandoned connection closed\" errors"
-      },
-      "doc": "news/bedrock-1.20.12.md",
-      "published": "2023-07-18",
-      "source": "wiki",
-      "image": "https://launchercontent.mojang.com/v2/images/6q57OmGaVM5lrH7NwhDCuRlauncherr20u1h2.jpeg",
-      "url": "https://es.minecraft.wiki/wiki/Bedrock_Edition_1.20.12",
-      "version": "1.20.12",
       "has_doc": true
     }
   ]
