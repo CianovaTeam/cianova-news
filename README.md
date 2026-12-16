@@ -102,7 +102,7 @@ También puedes abrir un PR añadiendo el `.md` y ejecutando `build_index.py`.
 
 | Workflow | Cuándo | Qué hace |
 |---|---|---|
-| `scrape.yml` | diario 06:00 UTC + manual | importa versiones retail nuevas de Bedrock (cuerpo oficial + intro de la wiki ES) |
+| `scrape.yml` | diario 06:00 UTC + manual | importa versiones retail nuevas de Bedrock y refresca las recientes si cambian wiki/Mojang (cuerpo oficial + intro de la wiki ES) |
 | `sync-releases.yml` | diario + manual | convierte releases publicadas del launcher en noticias `cianova` |
 | `add-news.yml` | manual | crea una noticia de Cianova desde el formulario |
 | `validate.yml` | push / PR | tests + validación del esquema |

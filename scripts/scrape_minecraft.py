@@ -15,6 +15,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import datetime as dt
 import html as html_lib
 import json
 import os
@@ -25,7 +26,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-from common import NEWS_DIR, today, validate_id, write_document
+from common import NEWS_DIR, render_document, today, validate_id, write_document
 
 PATCH_NOTES_URL = "https://launchercontent.mojang.com/v2/bedrockPatchNotes.json"
 HOST = "https://launchercontent.mojang.com"
@@ -193,6 +194,54 @@ def _trim_sentences(text: str, limit: int) -> str:
 
 # ── Mojang feed ─────────────────────────────────────────────────────────────
 
+def normalize_html_lists(body: str) -> str:
+    """Add the missing ``</li>`` tags in Mojang's HTML.
+
+    The changelog HTML uses unclosed ``<li>`` elements. Python's HTML parser
+    then nests them, and ``markdownify`` joins consecutive items on one line
+    (``- uno- dos``). This lightweight normaliser keeps the list stack and
+    closes items before the next sibling or the end of the list.
+    """
+    tokens = re.split(r"(<[^>]+>)", body or "")
+    out: list[str] = []
+    stack: list[str] = []
+    for token in tokens:
+        if not token.startswith("<") or not token.endswith(">"):
+            out.append(token)
+            continue
+        tag_match = re.match(r"<\s*(/?)\s*([a-zA-Z0-9]+)", token)
+        if not tag_match:
+            out.append(token)
+            continue
+        closing, tag = tag_match.group(1) == "/", tag_match.group(2).lower()
+        if not closing and tag == "li":
+            if stack and stack[-1] == "li":
+                out.append("</li>")
+                stack.pop()
+            stack.append("li")
+            out.append(token)
+        elif not closing and tag in ("ul", "ol"):
+            stack.append(tag)
+            out.append(token)
+        elif closing and tag == "li":
+            if stack and stack[-1] == "li":
+                stack.pop()
+                out.append("</li>")
+        elif closing and tag in ("ul", "ol"):
+            if stack and stack[-1] == "li":
+                out.append("</li>")
+                stack.pop()
+            if stack and stack[-1] == tag:
+                stack.pop()
+            out.append(token)
+        else:
+            out.append(token)
+    while stack:
+        top = stack.pop()
+        out.append(f"</{top}>")
+    return "".join(out)
+
+
 def html_to_markdown(body: str) -> str:
     """Convert the Mojang changelog HTML into Markdown."""
     if not body:
@@ -205,7 +254,7 @@ def html_to_markdown(body: str) -> str:
             "Faltan dependencias: pip install -r requirements.txt"
         ) from exc
 
-    soup = BeautifulSoup(body, "html.parser")
+    soup = BeautifulSoup(normalize_html_lists(body), "html.parser")
     for tag in soup(["script", "style", "iframe", "noscript"]):
         tag.decompose()
     for image in soup.find_all("img"):
@@ -216,6 +265,38 @@ def html_to_markdown(body: str) -> str:
     text = markdownify(str(soup), heading_style="ATX", bullets="-")
     text = re.sub(r"\n{3,}", "\n\n", text)
     return text.strip()
+
+
+def _clean_title_en(entry: dict, version: str) -> str:
+    title = str(entry.get("title") or "").strip()
+    if not title or re.search(r"[-–—:]$", title):
+        return f"Minecraft: Bedrock Edition {version}"
+    return title
+
+
+def _summary_from_markdown(markdown_body: str) -> str:
+    """First prose paragraph of the Markdown body, without headings/lists."""
+    for block in re.split(r"\n\s*\n", markdown_body or ""):
+        block = " ".join(block.split())
+        if not block or block[0] in "#>-*|![+":
+            continue
+        if len(block) < 20:
+            continue
+        block = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", block)
+        block = re.sub(r"[*_`]+", "", block)
+        return _trim_sentences(block, MAX_SUMMARY)
+    return ""
+
+
+def _within_refresh_window(published: str, days: int, reference: str | None = None) -> bool:
+    if days <= 0:
+        return False
+    try:
+        pub = dt.date.fromisoformat(str(published)[:10])
+        ref = dt.date.fromisoformat(reference or today())
+    except ValueError:
+        return False
+    return 0 <= (ref - pub).days <= days
 
 
 def _absolute_image(entry: dict) -> str:
@@ -262,18 +343,14 @@ def build_document(entry: dict) -> tuple[dict, str] | None:
     summary_es = wiki_intro(version)
     markdown_body = html_to_markdown(body_html)
 
-    summary_en = ""
-    if markdown_body:
-        plain = re.sub(r"[#>*_`\-]+", " ", markdown_body)
-        plain = " ".join(plain.split())
-        summary_en = _trim_sentences(plain, MAX_SUMMARY)
+    summary_en = _summary_from_markdown(markdown_body)
 
     summary = summary_es or summary_en
     if not summary:
         summary = f"Nueva actualización de Minecraft: Bedrock Edition {version}."
 
     title_es = f"Minecraft Bedrock {version}"
-    title_en = entry.get("title") or f"Minecraft: Bedrock Edition {version}"
+    title_en = _clean_title_en(entry, version)
 
     published = str(entry.get("date") or today())[:10]
     wiki_url = f"{WIKI_BASE}Bedrock_Edition_{urllib.parse.quote(version)}"
@@ -308,6 +385,12 @@ def build_document(entry: dict) -> tuple[dict, str] | None:
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--limit", type=int, default=10, help="máximo de noticias nuevas")
+    parser.add_argument(
+        "--refresh-days",
+        type=int,
+        default=30,
+        help="regenera documentos recientes cuyo contenido cambió (0 = desactivado)",
+    )
     parser.add_argument("--dry-run", action="store_true", help="no escribir archivos")
     args = parser.parse_args(argv)
 
@@ -321,10 +404,6 @@ def main(argv=None) -> int:
 
     known = existing_versions()
     pending = [entry for entry in entries if str(entry["version"]) not in known][: args.limit]
-
-    if not pending:
-        print("No hay versiones nuevas de Minecraft.")
-        return 0
 
     written = 0
     for entry in pending:
@@ -344,7 +423,45 @@ def main(argv=None) -> int:
         write_document(os.path.join(NEWS_DIR, f"{meta['id']}.md"), meta, body)
         written += 1
 
-    print(f"{written} noticia(s) escrita(s).")
+    refreshed = 0
+    if args.refresh_days > 0:
+        for entry in entries:
+            version = str(entry["version"])
+            if version not in known:
+                continue
+            published = str(entry.get("date") or today())[:10]
+            if not _within_refresh_window(published, args.refresh_days):
+                continue
+            try:
+                result = build_document(entry)
+            except Exception as exc:
+                print(f"  aviso: no se pudo refrescar {version}: {exc}", file=sys.stderr)
+                continue
+            if not result:
+                continue
+            meta, body = result
+            path = os.path.join(NEWS_DIR, f"{meta['id']}.md")
+            try:
+                with open(path, "r", encoding="utf-8") as handle:
+                    current = handle.read()
+            except OSError:
+                continue
+            candidate = render_document(meta, body)
+            if candidate.strip() == current.strip():
+                continue
+            # Evita degradar un resumen wiki a uno de Mojang si la wiki falla.
+            if meta.get("source") == "mojang" and 'source: "wiki"' in current:
+                continue
+            if args.dry_run:
+                print(f"  (dry-run) actualizaría {meta['id']}")
+                continue
+            write_document(path, meta, body)
+            refreshed += 1
+            print(f"  actualizado {meta['id']}")
+
+    if not pending and not refreshed:
+        print("No hay versiones nuevas de Minecraft.")
+    print(f"{written} noticia(s) escrita(s), {refreshed} actualizada(s).")
     return 0
 
 

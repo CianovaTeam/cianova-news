@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-16T02:30:20Z",
+  "generated_at": "2026-12-16T16:27:54Z",
   "count": 50,
   "items": [
     {
@@ -8,10 +8,10 @@
       "type": "minecraft",
       "title": {
         "es": "Minecraft Bedrock 26.70",
-        "en": "26.70 - "
+        "en": "26.70 - The Deep Freeze"
       },
       "summary": {
-        "es": "26.70, también conocida como 1.26.70, el lanzamiento de Abismo Helado, es una próxima actualización para Bedrock Edition cuyo lanzamiento está previsto para el 8 de diciembre de 2026.",
+        "es": "26.70, el lanzamiento de Abismo Helado, es un game drop para Bedrock Edition lanzado el 8 de diciembre de 2026. Introduce las cuevas de hielo, un bioma con carámbanos y cristales de hielo, así como el escarchado, las bolas de hielo y el efecto de congelación, entre otras cosas.",
         "en": "The Deep Freeze is out in Minecraft now! This glacial game drop adds a new biome, a new mob variant, more music, and three new block sets. The ice caves are filled with delightful decorative blocks such as icicles and ice crystals, but also dangerous crevasses and brittle ice."
       },
       "doc": "news/bedrock-26.70.md",

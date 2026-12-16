@@ -153,3 +153,35 @@ def test_existing_versions_reads_bedrock_files(tmp_path):
     (tmp_path / "bedrock-26.60.md").write_text("x", encoding="utf-8")
     (tmp_path / "cianova-x.md").write_text("x", encoding="utf-8")
     assert scraper.existing_versions(str(tmp_path)) == {"26.60"}
+
+
+def test_normalize_html_lists_splits_unclosed_items():
+    html = "<ul><li>Padre<ul><li>Hijo uno<li>Hijo dos</ul><li>Otro</ul>"
+    normalized = scraper.normalize_html_lists(html)
+    assert "</li>" in normalized
+    markdown = scraper.html_to_markdown(html)
+    lines = [line.strip() for line in markdown.splitlines() if line.strip()]
+    assert lines == ["- Padre", "- Hijo uno", "- Hijo dos", "- Otro"]
+
+
+def test_clean_title_en_rejects_placeholder_suffix():
+    assert scraper._clean_title_en({"title": "26.70 - "}, "26.70") == (
+        "Minecraft: Bedrock Edition 26.70"
+    )
+    assert scraper._clean_title_en({"title": "26.70 - The Deep Freeze"}, "26.70") == (
+        "26.70 - The Deep Freeze"
+    )
+
+
+def test_summary_from_markdown_skips_heading():
+    markdown_body = "# Minecraft: Bedrock Edition 26.60 Changelog\n\nBrrrr! Did the temperature just drop? Something drop related is going on."
+    summary = scraper._summary_from_markdown(markdown_body)
+    assert summary.startswith("Brrrr!")
+    assert "Changelog" not in summary
+
+
+def test_within_refresh_window():
+    assert scraper._within_refresh_window("2026-12-08", 30, "2026-12-16") is True
+    assert scraper._within_refresh_window("2026-10-27", 30, "2026-12-16") is False
+    assert scraper._within_refresh_window("2026-12-08", 0, "2026-12-16") is False
+    assert scraper._within_refresh_window("fecha-mala", 30, "2026-12-16") is False

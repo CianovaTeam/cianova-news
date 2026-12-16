@@ -2,6 +2,7 @@ import json
 
 import pytest
 
+import build_index as builder
 import common
 
 
@@ -75,3 +76,31 @@ def test_dump_and_load_index_roundtrip(tmp_path):
     loaded = common.load_index(str(path))
     assert loaded["items"] == index["items"]
     assert json.loads(path.read_text(encoding="utf-8"))["schema"] == 1
+
+
+def test_write_if_changed_skips_timestamp_only_updates(tmp_path):
+    path = tmp_path / "news.json"
+    index = {
+        "schema": 1,
+        "generated_at": "2026-01-01T00:00:00Z",
+        "count": 1,
+        "items": [{"id": "bedrock-26.60"}],
+    }
+    assert builder.write_if_changed(index, str(path)) is True
+    original = path.read_text(encoding="utf-8")
+
+    newer_timestamp = dict(index, generated_at="2026-02-02T00:00:00Z")
+    assert builder.write_if_changed(newer_timestamp, str(path)) is False
+    assert path.read_text(encoding="utf-8") == original
+
+    changed_items = dict(index, generated_at="2026-03-03T00:00:00Z", items=[{"id": "otro"}])
+    assert builder.write_if_changed(changed_items, str(path)) is True
+    assert '"id": "otro"' in path.read_text(encoding="utf-8")
+
+
+def test_write_if_changed_replaces_corrupt_index(tmp_path):
+    path = tmp_path / "news.json"
+    path.write_text("{corrupt", encoding="utf-8")
+    index = {"schema": 1, "generated_at": "2026-01-01T00:00:00Z", "count": 0, "items": []}
+    assert builder.write_if_changed(index, str(path)) is True
+    assert common.load_index(str(path))["items"] == []

@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: cianova-news-scrape
+  group: cianova-news
   cancel-in-progress: false
 
 permissions:

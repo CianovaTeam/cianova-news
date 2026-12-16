@@ -41,7 +41,7 @@ on:
         type: string
 
 concurrency:
-  group: cianova-news-add
+  group: cianova-news
   cancel-in-progress: false
 
 permissions:
